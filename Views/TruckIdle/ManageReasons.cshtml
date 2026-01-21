@@ -1,0 +1,105 @@
+@model List<version1.Models.PredefinedReason>
+@{
+    ViewData["Title"] = "Manage Justification Choices";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    bool isAdmin = User.IsInRole("Admin");
+    bool isSupervisor = User.IsInRole("Supervisor");
+}
+
+<link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+
+<body class="sidebar-hidden">
+    <partial name="_Sidebar" />
+
+    <div class="main-content">
+        <div class="header animated">
+            <div class="header-left" style="display:flex; align-items:center; gap:1rem;">
+                <button class="sidebar-toggle" id="sidebarToggle" style="margin-right:0;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                </button>
+                <div class="header-title">
+                    <h1>Justification Choices</h1>
+                    <p>Manage the dropdown options for delay reasons.</p>
+                </div>
+            </div>
+        </div>
+
+        <section class="card animated" style="margin-bottom: 2rem;">
+            <div class="card-header"><div class="card-title">Add New Choice</div></div>
+            <div style="padding: 1.5rem;">
+                <form asp-action="AddPredefinedReason" method="post" style="display: flex; gap: 1rem; align-items: flex-end;">
+                    <div style="flex:2">
+                        <label style="font-size: 0.8rem; display:block; margin-bottom: 0.25rem;">Category Hierarchy </label>
+                        <select id="p1p2Select" style="width:100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 0.5rem;" required onchange="updateHiddenFields()">
+                            <option value="">Select Hierarchy...</option>
+                            <option value="Laden|DSCH-YARD">Laden - DSCH-YARD</option>
+                            <option value="Laden|LOAD-QUAY">Laden - LOAD-QUAY</option>
+                            <option value="Unladen|LOAD-YARD">Unladen - LOAD-YARD</option>
+                            <option value="Unladen|DSCH-QUAY">Unladen - DSCH-QUAY</option>
+                            <option value="Laden|YARD">Laden - YARD</option>
+                            <option value="Unladen|YARD">Unladen - YARD</option>
+                        </select>
+                        <input type="hidden" name="pareto1" id="hiddenP1" />
+                        <input type="hidden" name="pareto2" id="hiddenP2" />
+                    </div>
+                    <div style="flex:1">
+                         <label style="font-size: 0.8rem; display:block; margin-bottom: 0.25rem;">Detail Reason</label>
+                        <input type="text" name="pareto3" placeholder="e.g. Mechanical" style="width:100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 0.5rem;" required />
+                    </div>
+                    <button type="submit" class="btn" style="height: 42px;">Add Choice</button>
+                </form>
+
+                <script>
+                    function updateHiddenFields() {
+                        const val = document.getElementById('p1p2Select').value;
+                        if (val) {
+                            const [p1, p2] = val.split('|');
+                            document.getElementById('hiddenP1').value = p1;
+                            document.getElementById('hiddenP2').value = p2;
+                        } else {
+                            document.getElementById('hiddenP1').value = '';
+                            document.getElementById('hiddenP2').value = '';
+                        }
+                    }
+                </script>
+            </div>
+        </section>
+
+        <section class="card animated">
+            <div class="card-header"><div class="card-title">Current Options</div></div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>Sub-Category</th>
+                            <th>Detail Reason</th>
+                            <th style="width: 100px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model)
+                        {
+                            <tr>
+                                <td>@r.Pareto1</td>
+                                <td>@r.Pareto2</td>
+                                <td>@r.Pareto3</td>
+                                <td>
+                                    <form asp-action="DeletePredefinedReason" method="post" onsubmit="return confirm('Remove this option?');">
+                                        <input type="hidden" name="id" value="@r.Id" />
+                                        <button type="submit" class="btn" style="padding: 4px 10px; background: var(--danger); color: white; font-size: 0.7rem;">Remove</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        document.getElementById("sidebarToggle").onclick = () => document.body.classList.remove("sidebar-hidden");
+        document.getElementById("closeSidebar").onclick = () => document.body.classList.add("sidebar-hidden");
+    </script>
+</body>

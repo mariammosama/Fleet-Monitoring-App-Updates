@@ -1,0 +1,216 @@
+@model List<version1.Models.TruckIdleReason>
+@{
+    ViewData["Title"] = "Justification Logs";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var now = DateTime.Now;
+    var shiftStart = ViewBag.ShiftStart as DateTime? ?? now;
+    var lastWeek = now.AddDays(-7);
+    var lastMonth = now.AddMonths(-1);
+    bool isAdmin = User.IsInRole("Admin");
+    bool isSupervisor = User.IsInRole("Supervisor");
+    bool isUser = User.IsInRole("User");
+    var settings = ViewBag.Settings as version1.Models.AppSettings ?? new version1.Models.AppSettings();
+    var predefined = ViewBag.Predefined as List<version1.Models.PredefinedReason> ?? new List<version1.Models.PredefinedReason>();
+}
+
+<body class="sidebar-hidden">
+    <partial name="_Sidebar" />
+
+    <div class="main-content">
+        <div class="header animated">
+            <div class="header-left" style="display:flex; align-items:center; gap:1rem;">
+                <button class="sidebar-toggle" id="sidebarToggle" style="margin-right:0;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                </button>
+                <div class="header-title">
+                    <h1 style="font-weight: 800; letter-spacing: -0.025em;">Justification Log</h1>
+                    <p style="font-size: 0.9rem; color: #606060;">Audit and manage submitted delay reasons.</p>
+                </div>
+            </div>
+            <div style="display: flex; gap: 0.75rem;">
+                <button class="btn" onclick="exportReportsToExcel()" style="background: #107c41; border-color: #107c41;">
+                    <svg width="18" height="18" fill="white" viewBox="0 0 24 24" style="margin-right: 6px; vertical-align: middle;"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6m4 18H6V4h7v5h5v11m-10-7h8v2h-8v-2m0 4h8v2h-8v-2m0-8h5v2h-5v-2z"/></svg>
+                    Export to Excel
+                </button>
+            </div>
+        </div>
+
+        <!-- SheetJS for Excel Export -->
+        <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+        <div class="report-tabs animated" style="display: flex; gap: 1rem; margin-bottom: 2rem; align-items: center; flex-wrap: wrap;">
+            <button class="tab-btn active" data-type="all" onclick="filterReport('all', this)" style="border-radius: 12px; font-size: 0.85rem; padding: 0.6rem 1.5rem;">All History</button>
+            <button class="tab-btn" data-type="shift" onclick="filterReport('shift', this)" style="border-radius: 12px; font-size: 0.85rem; padding: 0.6rem 1.5rem;">Current Shift</button>
+            <button class="tab-btn" data-type="weekly" onclick="filterReport('weekly', this)" style="border-radius: 12px; font-size: 0.85rem; padding: 0.6rem 1.5rem;">Weekly Report</button>
+            <button class="tab-btn" data-type="monthly" onclick="filterReport('monthly', this)" style="border-radius: 12px; font-size: 0.85rem; padding: 0.6rem 1.5rem;">Monthly Report</button>
+            <button class="tab-btn" data-type="custom" onclick="filterReport('custom', this)" style="border-radius: 12px; font-size: 0.85rem; padding: 0.6rem 1.5rem;">Custom Range</button>
+            
+            <div id="customDateContainer" style="display: none; gap: 0.75rem; align-items: center; margin-left: auto; background: white; padding: 0.5rem 1rem; border-radius: 12px; border: 1px solid var(--border);">
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <label style="font-size: 0.75rem; font-weight: 700; color: var(--text-secondary);">From:</label>
+                    <input type="date" id="startDate" onchange="applyFilters()" style="padding: 0.25rem 0.5rem; border-radius: 6px; border: 1px solid var(--border); font-size: 0.85rem;" />
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <label style="font-size: 0.75rem; font-weight: 700; color: var(--text-secondary);">To:</label>
+                    <input type="date" id="endDate" onchange="applyFilters()" style="padding: 0.25rem 0.5rem; border-radius: 6px; border: 1px solid var(--border); font-size: 0.85rem;" />
+                </div>
+            </div>
+        </div>
+
+        <!-- FILTERS -->
+        <section class="card animated" style="margin-bottom: 2rem; padding: 1.5rem; border-radius: 1.25rem;">
+            <div style="font-weight: 700; margin-bottom: 1.25rem; color: var(--text-primary); font-size: 1.1rem; letter-spacing: -0.01em;">Detailed Filters</div>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem;">
+                <div style="flex: 1;">
+                    <label style="font-size: 0.75rem; font-weight: 700; margin-bottom: 0.5rem; display: block; color: var(--text-primary);">Category</label>
+                    <select id="filterP1" class="reason-select" style="width: 100%; padding: 0.65rem; border-radius: 0.5rem; border: 1px solid #dcdcdc; font-size: 0.85rem;" onchange="applyFilters()">
+                        <option value="">All Categories</option>
+                    </select>
+                </div>
+                <div style="flex: 1;">
+                    <label style="font-size: 0.75rem; font-weight: 700; margin-bottom: 0.5rem; display: block; color: var(--text-primary);">Sub-Category</label>
+                    <select id="filterP2" class="reason-select" style="width: 100%; padding: 0.65rem; border-radius: 0.5rem; border: 1px solid #dcdcdc; font-size: 0.85rem;" onchange="applyFilters()">
+                        <option value="">All Sub-Categories</option>
+                    </select>
+                </div>
+                <div style="flex: 1;">
+                    <label style="font-size: 0.75rem; font-weight: 700; margin-bottom: 0.5rem; display: block; color: var(--text-primary);">Detail Reason</label>
+                    <select id="filterP3" class="reason-select" style="width: 100%; padding: 0.65rem; border-radius: 0.5rem; border: 1px solid #dcdcdc; font-size: 0.85rem;" onchange="applyFilters()">
+                        <option value="">All Details</option>
+                    </select>
+                </div>
+            </div>
+            <div style="margin-top: 1.25rem; display: flex; justify-content: flex-end;">
+                <button class="btn" style="background: white; color: var(--text-primary); border: 1px solid var(--border); padding: 0.5rem 1.25rem; font-size: 0.8rem; border-radius: 8px;" onclick="resetFilters()">Reset Filters</button>
+            </div>
+        </section>
+
+        <section class="card animated" style="border-radius: 1.25rem;">
+            <div class="card-header" style="padding: 1.5rem; border-bottom: 1px solid #f0f0f0;">
+                <div class="card-title" style="font-weight: 700; font-size: 1.1rem;">Justification Log</div>
+            </div>
+            <div class="table-container">
+                <table id="reportsTable" style="width: 100%;">
+                    <thead>
+                        <tr style="background: #fafafa;">
+                            <th style="padding: 1rem 0.75rem; color: #606060; font-weight: 700; font-size: 0.7rem; text-transform: uppercase;">Truck</th>
+                            <th style="padding: 1rem 0.75rem; color: #606060; font-weight: 700; font-size: 0.7rem; text-transform: uppercase;">Status</th>
+                            <th style="padding: 1rem 0.75rem; color: #606060; font-weight: 700; font-size: 0.7rem; text-transform: uppercase;">Time</th>
+                            <th style="padding: 1rem 0.75rem; color: #606060; font-weight: 700; font-size: 0.7rem; text-transform: uppercase;">Category</th>
+                            <th style="padding: 1rem 0.75rem; color: #606060; font-weight: 700; font-size: 0.7rem; text-transform: uppercase;">Sub-Category</th>
+                            <th style="padding: 1rem 0.75rem; color: #606060; font-weight: 700; font-size: 0.7rem; text-transform: uppercase;">Detail Reason</th>
+                            <th style="padding: 1rem 0.75rem; color: #606060; font-weight: 700; font-size: 0.7rem; text-transform: uppercase;">Idle</th>
+                            <th style="padding: 1rem 0.75rem; color: #606060; font-weight: 700; font-size: 0.7rem; text-transform: uppercase;">User</th>
+                            <th style="padding: 1rem 0.75rem; color: #606060; font-weight: 700; font-size: 0.7rem; text-transform: uppercase;">Logged At</th>
+                            <th style="padding: 1rem 0.75rem; color: #606060; font-weight: 700; font-size: 0.7rem; text-transform: uppercase;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.OrderByDescending(x => x.SubmittedAt))
+                        {
+                            var period = "all";
+                            if (r.SubmittedAt >= shiftStart) period += " shift";
+                            if (r.SubmittedAt >= lastWeek) period += " weekly";
+                            if (r.SubmittedAt >= lastMonth) period += " monthly";
+                            
+                            var duration = (r.SubmittedAt - r.EventTime).TotalMinutes;
+                            var displayDur = duration > 0 ? (int)Math.Floor(duration) : 0;
+                            
+                            string durClass = "duration-yellow";
+                            if (displayDur > 90) durClass = "duration-red";
+                            else if (displayDur > 30) durClass = "duration-orange";
+
+                            <tr class="report-row" data-period="@period" data-date="@r.SubmittedAt.ToString("yyyy-MM-dd")" data-p1="@r.Pareto1" data-p2="@r.Pareto2" data-p3="@r.Pareto3">
+                                <td style="font-weight: 600;">@r.TruckName</td>
+                                <td>
+                                    <span class="badge-status @(r.MoveType == "Laden" ? "badge-laden" : "badge-unladen")" style="border-radius: 4px; padding: 4px 8px;">
+                                        @r.MoveType
+                                    </span>
+                                </td>
+                                <td style="color: #606060;">@(r.CarryTime?.ToString("HH:mm") ?? "-")</td>
+                                <td style="color: #333; font-size: 0.8rem;">@r.Pareto1</td>
+                                <td style="color: #333; font-size: 0.8rem;">@r.Pareto2</td>
+                                <td style="color: #333; font-size: 0.8rem;">@r.Pareto3</td>
+                                <td>
+                                    <span class="badge @durClass" style="padding: 4px 12px; border-radius: 12px; font-size: 0.75rem; font-weight: 700; min-width: 50px; display: inline-block;">@displayDur m</span>
+                                </td>
+                                <td style="color: #606060; font-size: 0.8rem;">@r.SubmittedBy</td>
+                                <td style="color: #333; font-weight: 500;">@r.SubmittedAt.ToString("MM/dd HH:mm")</td>
+                                <td>
+                                    <div style="display: flex; gap: 8px; justify-content: center;">
+                                        @if (isAdmin || isSupervisor)
+                                        {
+                                            <button type="button" class="btn-action btn-edit" style="border-radius: 4px; padding: 4px 12px;" onclick="openEditModal(@r.Id, '@r.Pareto1', '@r.Pareto2', '@r.Pareto3')">Edit</button>
+                                        }
+                                        
+                                        @if (isAdmin || isSupervisor)
+                                        {
+                                            <form asp-action="DeleteReason" method="post" onsubmit="return confirm('Delete this record?');" style="margin:0;">
+                                                <input type="hidden" name="id" value="@r.Id" />
+                                                <button type="submit" class="btn-action btn-delete" style="border-radius: 4px; padding: 4px 12px;">Del</button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                        @if (!Model.Any())
+                        {
+                            <tr id="noDataRow"><td colspan="10" style="text-align: center; padding: 2rem; color: var(--text-secondary)">No justification records found.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="editModal" class="modal" style="display:none; position:fixed; z-index:1000; left:0; top:0; width:100%; height:100%; overflow:auto; background-color:rgba(0,0,0,0.4);">
+        <div class="modal-content animated" style="background-color:#fff; margin:10% auto; padding:2rem; width:100%; max-width:400px; border-radius:1rem; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+                <h3 style="margin:0; font-size:1.25rem; font-weight:700;">Edit Justification</h3>
+                <span onclick="closeEditModal()" style="font-size:1.5rem; font-weight:bold; cursor:pointer;">&times;</span>
+            </div>
+            
+            <form id="editForm" method="post" action="/TruckIdle/EditReason">
+                <input type="hidden" name="id" id="editId" />
+                
+                <div style="margin-bottom:1rem;">
+                    <label style="display:block; margin-bottom:0.5rem; font-weight:600; font-size:0.9rem;">Category</label>
+                    <select id="editP1" name="pareto1" class="reason-select" style="width:100%; padding:0.75rem; border-radius:0.5rem;" required onchange="onEditP1Change()">
+                        <option value="">Select...</option>
+                    </select>
+                </div>
+                
+                <div id="divEditP2" style="margin-bottom:1rem; display:none;">
+                    <label style="display:block; margin-bottom:0.5rem; font-weight:600; font-size:0.9rem;">Sub-Category</label>
+                    <select id="editP2" name="pareto2" class="reason-select" style="width:100%; padding:0.75rem; border-radius:0.5rem;" onchange="onEditP2Change()">
+                        <option value="">Select...</option>
+                    </select>
+                </div>
+                
+                <div id="divEditP3" style="margin-bottom:1.5rem; display:none;">
+                    <label style="display:block; margin-bottom:0.5rem; font-weight:600; font-size:0.9rem;">Detail Reason</label>
+                    <select id="editP3" name="pareto3" class="reason-select" style="width:100%; padding:0.75rem; border-radius:0.5rem;">
+                        <option value="">Select...</option>
+                    </select>
+                </div>
+                
+                <button type="submit" class="btn" style="width:100%; justify-content:center; padding: 0.75rem;">Save Changes</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Data for JS -->
+    @{
+        var reasonsJson = System.Text.Json.JsonSerializer.Serialize(predefined.Select(p => new { p.Pareto1, p.Pareto2, p.Pareto3 }));
+    }
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+             initReports(@Html.Raw(reasonsJson));
+        });
+    </script>
+</body>
