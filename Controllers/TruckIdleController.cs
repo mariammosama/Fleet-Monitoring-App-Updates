@@ -66,6 +66,7 @@ namespace version1.Controllers
             if (!string.IsNullOrEmpty(referer)) return Redirect(referer);
             return RedirectToAction("Index");
         }
+        [Authorize(Roles = "Admin,Supervisor")]
         [HttpPost]
         public async Task<IActionResult> EditReason(int id, string pareto1, string pareto2, string pareto3)
         {
@@ -153,29 +154,29 @@ namespace version1.Controllers
 
             var p1Stats = await query
                 .GroupBy(r => r.Pareto1)
-                .Where(g => g.Key != "")
                 .Select(g => new { Reason = g.Key, Count = g.Count() })
+                .Where(x => !string.IsNullOrEmpty(x.Reason))
                 .OrderByDescending(x => x.Count)
                 .ToListAsync();
 
             var p2Stats = await query
                 .GroupBy(r => r.Pareto2)
-                .Where(g => g.Key != "")
                 .Select(g => new { Reason = g.Key, Count = g.Count() })
+                .Where(x => !string.IsNullOrEmpty(x.Reason))
                 .OrderByDescending(x => x.Count)
                 .ToListAsync();
 
             var p3Stats = await query
                 .GroupBy(r => r.Pareto3)
-                .Where(g => g.Key != "")
                 .Select(g => new { Reason = g.Key, Count = g.Count() })
+                .Where(x => !string.IsNullOrEmpty(x.Reason))
                 .OrderByDescending(x => x.Count)
                 .ToListAsync();
 
-            ViewBag.Stats = p1Stats; // Keep default for backward compat if needed, or just use specific ones
-            ViewBag.P1Stats = p1Stats;
-            ViewBag.P2Stats = p2Stats;
-            ViewBag.P3Stats = p3Stats;
+            ViewBag.Stats = p1Stats.Select(x => new StatisticItem { Reason = x.Reason, Count = x.Count }).ToList();
+            ViewBag.P1Stats = p1Stats.Select(x => new StatisticItem { Reason = x.Reason, Count = x.Count }).ToList();
+            ViewBag.P2Stats = p2Stats.Select(x => new StatisticItem { Reason = x.Reason, Count = x.Count }).ToList();
+            ViewBag.P3Stats = p3Stats.Select(x => new StatisticItem { Reason = x.Reason, Count = x.Count }).ToList();
             
             // Calculate Duration Intervals
             var allReasons = await query.ToListAsync();
@@ -203,13 +204,19 @@ namespace version1.Controllers
             ViewBag.RawData = allReasons;
             return View();
         }
-        [Authorize(Roles = "Admin")]
+
+        public class StatisticItem
+        {
+            public string Reason { get; set; }
+            public int Count { get; set; }
+        }
+        [Authorize(Roles = "Admin,Supervisor")]
         public async Task<IActionResult> ManageReasons()
         {
             var reasons = await _context.PredefinedReasons.ToListAsync();
             return View(reasons);
         }
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,Supervisor")]
         [HttpPost]
         public async Task<IActionResult> AddPredefinedReason(string pareto1, string pareto2, string pareto3)
         {
@@ -225,7 +232,7 @@ namespace version1.Controllers
             }
             return RedirectToAction("ManageReasons");
         }
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,Supervisor")]
         [HttpPost]
         public async Task<IActionResult> DeletePredefinedReason(int id)
         {
