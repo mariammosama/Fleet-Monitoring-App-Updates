@@ -26,7 +26,57 @@
     .table-container table th { padding: 6px 4px; font-size: 0.65rem; white-space: nowrap; }
     .duration-pill { padding: 2px 6px !important; font-size: 0.65rem; min-width: 45px; }
     .btn { padding: 6px 12px; font-size: 0.75rem; white-space: nowrap; height: 32px; }
-    select.column-filter { height: 20px; font-size: 0.65rem; padding: 0 15px 0 4px; min-width: 50px; }
+    select.column-filter, input.column-filter { 
+        height: 18px; 
+        font-size: 0.6rem; 
+        padding: 0 4px 0 2px; 
+        width: 50px; 
+        border: 1px solid #ccc; 
+        border-radius: 3px; 
+        outline: none;
+        background-color: white;
+    }
+    input.column-filter[list] {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 2px center;
+        background-size: 8px;
+        padding-right: 12px;
+    }
+    select.column-filter { padding-right: 10px; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 2px center; background-size: 8px; }
+    
+    .th-content { position: relative; }
+    .custom-dropdown {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        width: 100px;
+        max-height: 150px;
+        background: white;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        z-index: 1000;
+        overflow-y: auto;
+        display: none;
+    }
+    .custom-dropdown-item {
+        padding: 4px 8px;
+        font-size: 0.65rem;
+        cursor: pointer;
+        color: #333;
+        transition: background 0.2s;
+        text-align: left;
+    }
+    .custom-dropdown-item:hover {
+        background: var(--bg-grey);
+        color: var(--primary);
+    }
+    .custom-dropdown-item.no-results {
+        color: #999;
+        cursor: default;
+    }
+    .custom-dropdown-item.no-results:hover { background: white; }
     .reason-form { margin: 0; }
     .settings-panel { 
         background: white; border: 1px solid var(--border); padding: 1.5rem; border-radius: 1.25rem; margin-bottom: 2rem;
@@ -100,15 +150,15 @@
                     <table id="ladenTable">
                         <thead>
                             <tr>
-                                <th><div class="th-content"><span>Truck</span><select class="column-filter" data-column="CHE_NAME"><option value="">All</option>@foreach (var v in Model.Where(t => t.CH == "LADEN").Select(t => t.CHE_NAME).Distinct().OrderBy(x => x)){<option value="@v">@v</option>}</select></div></th>
-                                <th><div class="th-content"><span>Kind</span><select class="column-filter" data-column="MOVE_KIND2"><option value="">All</option>@foreach (var v in Model.Where(t => t.CH == "LADEN").Select(t => t.MOVE_KIND2).Distinct().OrderBy(x => x)){<option value="@v">@v</option>}</select></div></th>
-                                <th><div class="th-content"><span>From</span><select class="column-filter" data-column="LOC_SLOT"><option value="">All</option>@foreach (var v in Model.Where(t => t.CH == "LADEN").Select(t => t.LOC_SLOT).Distinct().OrderBy(x => x)){<option value="@v">@v</option>}</select></div></th>
-                                <th><div class="th-content"><span>To</span><select class="column-filter" data-column="LADEN_LOC_SLOT"><option value="">All</option>@foreach (var v in Model.Where(t => t.CH == "LADEN").Select(t => t.LADEN_LOC_SLOT).Distinct().OrderBy(x => x)){<option value="@v">@v</option>}</select></div></th>
-                                <th><div class="th-content"><span>POW</span><select class="column-filter" data-column="POW"><option value="">All</option>@foreach (var v in Model.Where(t => t.CH == "LADEN").Select(t => t.POW).Distinct().OrderBy(x => x)){<option value="@v">@v</option>}</select></div></th>
+                                <th><div class="th-content"><span>Truck</span><input type="text" class="column-filter searchable-input" data-column="CHE_NAME" placeholder="..." style="width: 45px;" autocomplete="off"><div class="custom-dropdown">@foreach (var vt in Model.Where(t => t.CH == "LADEN").Select(t => t.CHE_NAME).Distinct().OrderBy(x => x)){<div class="custom-dropdown-item">@vt</div>}</div></div></th>
+                                <th><div class="th-content"><span>Kind</span><select class="column-filter" data-column="MOVE_KIND2"><option value="">All</option>@foreach (var vk in Model.Where(t => t.CH == "LADEN").Select(t => t.MOVE_KIND2).Distinct().OrderBy(x => x)){<option value="@vk">@vk</option>}</select></div></th>
+                                <th><div class="th-content"><span>From</span><select class="column-filter" data-column="LOC_SLOT"><option value="">All</option>@foreach (var vf in Model.Where(t => t.CH == "LADEN").Select(t => t.LOC_SLOT).Distinct().OrderBy(x => x)){<option value="@vf">@vf</option>}</select></div></th>
+                                <th><div class="th-content"><span>To</span><select class="column-filter" data-column="LADEN_LOC_SLOT"><option value="">All</option>@foreach (var vto in Model.Where(t => t.CH == "LADEN").Select(t => t.LADEN_LOC_SLOT).Distinct().OrderBy(x => x)){<option value="@vto">@vto</option>}</select></div></th>
+                                <th><div class="th-content"><span>POW</span><input type="text" class="column-filter searchable-input" data-column="POW" placeholder="..." style="width: 45px;" autocomplete="off"><div class="custom-dropdown">@foreach (var vp in Model.Where(t => t.CH == "LADEN").Select(t => t.POW).Distinct().OrderBy(x => x)){<div class="custom-dropdown-item">@vp</div>}</div></div></th>
                                 <th>Login</th>
                                 <th>End</th>
                                 <th>Carry</th>
-                                <th><div class="th-content"><span>User</span><select class="column-filter" data-column="UserId"><option value="">All</option>@foreach (var v in Model.Where(t => t.CH == "LADEN").Select(t => t.UserId).Distinct().OrderBy(x => x)){<option value="@v">@v</option>}</select></div></th>
+                                <th><div class="th-content"><span>User</span><select class="column-filter" data-column="UserId"><option value="">All</option>@foreach (var vu in Model.Where(t => t.CH == "LADEN").Select(t => t.UserId).Distinct().OrderBy(x => x)){<option value="@vu">@vu</option>}</select></div></th>
                                 <th>Idle</th>
                                 <th>Reason</th>
                             </tr>
@@ -180,15 +230,15 @@
                     <table id="unladenTable">
                         <thead>
                             <tr>
-                                <th><div class="th-content"><span>Truck</span><select class="column-filter" data-column="CHE_NAME"><option value="">All</option>@foreach (var v in Model.Where(t => t.CH == "UNLADEN").Select(t => t.CHE_NAME).Distinct().OrderBy(x => x)){<option value="@v">@v</option>}</select></div></th>
-                                <th><div class="th-content"><span>Kind</span><select class="column-filter" data-column="MOVE_KIND"><option value="">All</option>@foreach (var v in Model.Where(t => t.CH == "UNLADEN").Select(t => t.MOVE_KIND).Distinct().OrderBy(x => x)){<option value="@v">@v</option>}</select></div></th>
-                                <th><div class="th-content"><span>From</span><select class="column-filter" data-column="LOC_SLOT"><option value="">All</option>@foreach (var v in Model.Where(t => t.CH == "UNLADEN").Select(t => t.LOC_SLOT).Distinct().OrderBy(x => x)){<option value="@v">@v</option>}</select></div></th>
-                                <th><div class="th-content"><span>To</span><select class="column-filter" data-column="UNLADEN_LOC_SLOT"><option value="">All</option>@foreach (var v in Model.Where(t => t.CH == "UNLADEN").Select(t => t.UNLADEN_LOC_SLOT).Distinct().OrderBy(x => x)){<option value="@v">@v</option>}</select></div></th>
-                                <th><div class="th-content"><span>POW</span><select class="column-filter" data-column="POW"><option value="">All</option>@foreach (var v in Model.Where(t => t.CH == "UNLADEN").Select(t => t.POW).Distinct().OrderBy(x => x)){<option value="@v">@v</option>}</select></div></th>
+                                <th><div class="th-content"><span>Truck</span><input type="text" class="column-filter searchable-input" data-column="CHE_NAME" placeholder="..." style="width: 45px;" autocomplete="off"><div class="custom-dropdown">@foreach (var ut in Model.Where(t => t.CH == "UNLADEN").Select(t => t.CHE_NAME).Distinct().OrderBy(x => x)){<div class="custom-dropdown-item">@ut</div>}</div></div></th>
+                                <th><div class="th-content"><span>Kind</span><select class="column-filter" data-column="MOVE_KIND"><option value="">All</option>@foreach (var uk in Model.Where(t => t.CH == "UNLADEN").Select(t => t.MOVE_KIND).Distinct().OrderBy(x => x)){<option value="@uk">@uk</option>}</select></div></th>
+                                <th><div class="th-content"><span>From</span><select class="column-filter" data-column="LOC_SLOT"><option value="">All</option>@foreach (var uf in Model.Where(t => t.CH == "UNLADEN").Select(t => t.LOC_SLOT).Distinct().OrderBy(x => x)){<option value="@uf">@uf</option>}</select></div></th>
+                                <th><div class="th-content"><span>To</span><select class="column-filter" data-column="UNLADEN_LOC_SLOT"><option value="">All</option>@foreach (var uto in Model.Where(t => t.CH == "UNLADEN").Select(t => t.UNLADEN_LOC_SLOT).Distinct().OrderBy(x => x)){<option value="@uto">@uto</option>}</select></div></th>
+                                <th><div class="th-content"><span>POW</span><input type="text" class="column-filter searchable-input" data-column="POW" placeholder="..." style="width: 45px;" autocomplete="off"><div class="custom-dropdown">@foreach (var up in Model.Where(t => t.CH == "UNLADEN").Select(t => t.POW).Distinct().OrderBy(x => x)){<div class="custom-dropdown-item">@up</div>}</div></div></th>
                                 <th>Login</th>
                                 <th>End</th>
                                 <th>Carry</th>
-                                <th><div class="th-content"><span>User</span><select class="column-filter" data-column="UserId"><option value="">All</option>@foreach (var v in Model.Where(t => t.CH == "UNLADEN").Select(t => t.UserId).Distinct().OrderBy(x => x)){<option value="@v">@v</option>}</select></div></th>
+                                <th><div class="th-content"><span>User</span><select class="column-filter" data-column="UserId"><option value="">All</option>@foreach (var uu in Model.Where(t => t.CH == "UNLADEN").Select(t => t.UserId).Distinct().OrderBy(x => x)){<option value="@uu">@uu</option>}</select></div></th>
                                 <th>Idle</th>
                                 <th>Reason</th>
                             </tr>
@@ -416,7 +466,12 @@
             function filterTable(table) {
                 const filters = {};
                 table.querySelectorAll(".column-filter").forEach(s => {
-                    if (s.value) filters[s.dataset.column.toLowerCase()] = s.value;
+                    if (s.value) {
+                        filters[s.dataset.column.toLowerCase()] = {
+                            val: s.value,
+                            isSearch: s.tagName === "INPUT"
+                        };
+                    }
                 });
                 
                 const threshold = parseFloat(maxIdle.value || 0);
@@ -427,8 +482,15 @@
                     
                     // Column Filters
                     for (let f in filters) {
-                        const cellValue = (row.dataset[f] || "").toString().trim();
-                        if (cellValue !== filters[f]) show = false;
+                        const cellValue = (row.dataset[f] || "").toString().trim().toLowerCase();
+                        const filter = filters[f];
+                        const filterVal = filter.val.toLowerCase();
+                        
+                        if (filter.isSearch) {
+                            if (!cellValue.includes(filterVal)) show = false;
+                        } else {
+                            if (cellValue !== filterVal) show = false;
+                        }
                     }
                     
                     const d = parseFloat(row.dataset.duration || 0);
@@ -450,6 +512,53 @@
                     );
                 });
             }
+
+            // Custom Searchable Dropdown Logic
+            document.querySelectorAll('.searchable-input').forEach(input => {
+                const dropdown = input.nextElementSibling;
+                const items = dropdown.querySelectorAll('.custom-dropdown-item');
+
+                input.onfocus = () => {
+                    dropdown.style.display = 'block';
+                    filterDropdown(input, dropdown, items);
+                };
+
+                input.oninput = () => {
+                    dropdown.style.display = 'block';
+                    filterDropdown(input, dropdown, items);
+                    apply(); // Filter table as user types
+                };
+
+                input.onblur = () => {
+                    // Timeout to allow clicking the items
+                    setTimeout(() => dropdown.style.display = 'none', 200);
+                };
+            });
+
+            function filterDropdown(input, dropdown, items) {
+                const val = input.value.toLowerCase();
+                let visibleCount = 0;
+                items.forEach(item => {
+                    const text = item.innerText.toLowerCase();
+                    if (text.includes(val)) {
+                        item.style.display = '';
+                        visibleCount++;
+                    } else {
+                        item.style.display = 'none';
+                    }
+                });
+            }
+
+            // Delegate item clicks
+            document.addEventListener('click', e => {
+                if (e.target.classList.contains('custom-dropdown-item')) {
+                    const dropdown = e.target.parentElement;
+                    const input = dropdown.previousElementSibling;
+                    input.value = e.target.innerText;
+                    dropdown.style.display = 'none';
+                    apply();
+                }
+            });
 
             function apply() {
                 document.querySelectorAll("#ladenTable,#unladenTable").forEach(filterTable);
